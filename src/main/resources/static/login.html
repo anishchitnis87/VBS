@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VBS – Sign in</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="auth-page">
+
+  <button class="theme-toggle-corner" id="themeToggle" title="Toggle theme">
+    <svg id="themeIconSun" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    <svg id="themeIconMoon" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+  </button>
+
+  <div class="auth-left">
+    <div class="auth-glow-tl"></div>
+    <div class="auth-glow-br"></div>
+    <div style="position:relative;z-index:1;">
+      <div class="flex items-center gap-3" style="margin-bottom:5rem;">
+        <div class="logo-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="22" x2="21" y2="22"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/><line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 2 20 7 4 7"/></svg>
+        </div>
+        <span class="logo-text" style="font-size:1.25rem;">VBS</span>
+      </div>
+      <h1 class="auth-hero-title">Banking,<br/><span>simplified.</span></h1>
+      <div class="accent-line" style="margin-bottom:1.5rem;"></div>
+      <p class="auth-hero-sub">Secure, fast, and elegant banking at your fingertips. Manage accounts, transfer funds, and track your finances.</p>
+    </div>
+    <div class="auth-features" style="position:relative;z-index:1;">
+      <div class="auth-feature"><div class="auth-feature-title">Instant Transfers</div><div class="auth-feature-sub">Move money in seconds</div></div>
+      <div class="auth-feature"><div class="auth-feature-title">Transaction History</div><div class="auth-feature-sub">Every move tracked</div></div>
+      <div class="auth-feature"><div class="auth-feature-title">Secure Access</div><div class="auth-feature-sub">Role-based login</div></div>
+      <div class="auth-feature"><div class="auth-feature-title">Admin Controls</div><div class="auth-feature-sub">Full oversight</div></div>
+    </div>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-form-wrap animate-fade-up">
+      <div style="margin-bottom:2.5rem;">
+        <h2 style="font-family:'Playfair Display',serif;font-size:1.875rem;font-weight:600;color:var(--ink-50);margin-bottom:0.5rem;">Sign in</h2>
+        <p style="color:var(--ink-400);">Enter your credentials to continue</p>
+      </div>
+
+      <div id="errorBanner" style="display:none;background:rgba(139,26,43,0.15);border:1px solid rgba(139,26,43,0.4);color:var(--ruby-300);padding:0.75rem 1rem;border-radius:0.75rem;font-size:0.875rem;margin-bottom:1.25rem;"></div>
+
+      <form id="loginForm" novalidate>
+        <div style="margin-bottom:1.25rem;">
+          <label class="label">Account type</label>
+          <div class="role-grid">
+            <button type="button" class="role-btn active" id="roleCustomer" onclick="setRole('customer')">Customer</button>
+            <button type="button" class="role-btn"        id="roleAdmin"    onclick="setRole('admin')">Admin</button>
+          </div>
+        </div>
+        <div style="margin-bottom:1.25rem;">
+          <label class="label" for="username">Username</label>
+          <input class="input-field" type="text" id="username" placeholder="your_username" required autocomplete="username" />
+        </div>
+        <div style="margin-bottom:1.25rem;">
+          <label class="label" for="password">Password</label>
+          <div class="input-wrap">
+            <input class="input-field pr" type="password" id="password" placeholder="••••••••" required autocomplete="current-password" />
+            <button type="button" class="input-icon-right" onclick="togglePass('password')" title="Show/hide">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn-gold w-full" id="submitBtn" style="margin-top:0.5rem;">
+          Sign in
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+      </form>
+
+      <p style="text-align:center;color:var(--ink-500);font-size:0.875rem;margin-top:2rem;">
+        Don't have an account?&nbsp;
+        <a href="signup.html" style="color:var(--gold-400);text-decoration:none;" onmouseover="this.style.color='var(--gold-300)'" onmouseout="this.style.color='var(--gold-400)'">Create one</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { login, getDetails, session } from './api.js';
+
+  if (session.load()) {
+    location.href = session.load().role === 'admin' ? 'admin-panel.html' : 'dashboard.html';
+  }
+
+  // Theme
+  const html = document.documentElement;
+  let dark = true;
+  const applyTheme = () => {
+    html.classList.toggle('light', !dark);
+    document.getElementById('themeIconSun').style.display  = dark ? 'none' : '';
+    document.getElementById('themeIconMoon').style.display = dark ? '' : 'none';
+  };
+  document.getElementById('themeToggle').onclick = () => { dark = !dark; applyTheme(); };
+  applyTheme();
+
+  let selectedRole = 'customer';
+  window.setRole = (r) => {
+    selectedRole = r;
+    document.getElementById('roleCustomer').className = 'role-btn' + (r === 'customer' ? ' active' : '');
+    document.getElementById('roleAdmin').className    = 'role-btn' + (r === 'admin'    ? ' active' : '');
+  };
+  window.togglePass = (id) => {
+    const i = document.getElementById(id); i.type = i.type === 'password' ? 'text' : 'password';
+  };
+
+  const errEl  = document.getElementById('errorBanner');
+  const showErr = (m) => { errEl.textContent = m; errEl.style.display = ''; };
+  const hideErr = ()  => { errEl.style.display = 'none'; };
+
+  const setLoading = (on) => {
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = on;
+    btn.innerHTML = on
+      ? '<span class="spinner"></span>'
+      : 'Sign in <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
+  };
+
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideErr();
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    if (!username || !password) { showErr('Please fill in all fields.'); return; }
+    setLoading(true);
+    try {
+      const { data: userId } = await login({ username, password, role: selectedRole });
+      if (!userId || isNaN(Number(userId))) { showErr(userId || 'Login failed'); return; }
+      const { data: details } = await getDetails(Number(userId));
+      session.save({ id: Number(userId), ...details, role: selectedRole });
+      location.href = selectedRole === 'admin' ? 'admin-panel.html' : 'dashboard.html';
+    } catch (err) {
+      showErr(err?.data || 'Server error. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  });
+</script>
+</body>
+</html>

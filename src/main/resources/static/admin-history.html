@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VBS – Audit Log</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main-content">
+    <div class="main-inner">
+
+      <div class="flex justify-between items-start mb-10 animate-fade-up">
+        <div>
+          <h1 class="page-title mb-2">Audit log</h1>
+          <span class="accent-line" style="display:block;margin-bottom:0.75rem;"></span>
+          <p style="color:var(--ink-400);font-size:0.875rem;">All admin actions recorded here</p>
+        </div>
+        <button class="btn-ghost" id="refreshBtn" onclick="loadLogs()">
+          <svg id="refreshIcon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+          Refresh
+        </button>
+      </div>
+
+    
+      <div class="grid-3 mb-8 animate-fade-up animate-delay-1">
+        <div class="stat-card">
+          <span style="color:var(--ink-400);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.75rem;display:block;">Total events</span>
+          <span id="statTotal" style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:600;color:var(--ink-50);">—</span>
+        </div>
+        <div class="stat-card">
+          <span style="color:var(--ink-400);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.75rem;display:block;">Users created</span>
+          <span id="statCreated" style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:600;color:var(--emerald-400);">—</span>
+        </div>
+        <div class="stat-card">
+          <span style="color:var(--ink-400);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.75rem;display:block;">Users deleted</span>
+          <span id="statDeleted" style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:600;color:var(--ruby-400);">—</span>
+        </div>
+      </div>
+
+
+      <div class="card animate-fade-up animate-delay-2">
+        <div class="flex items-center gap-4 px-6 py-4" style="border-bottom:1px solid var(--ink-700);">
+          <div class="input-wrap" style="flex:1;">
+            <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input class="input-field pl" type="search" id="logSearch" placeholder="Search events…" style="padding-top:0.5rem;padding-bottom:0.5rem;font-size:0.875rem;" oninput="applyFilter()" />
+          </div>
+          <div class="flex items-center gap-2" style="color:var(--ink-500);font-size:0.75rem;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            <span id="eventCount">—</span>
+          </div>
+        </div>
+
+        <div id="logBody">
+          <div style="padding:1.5rem;display:flex;flex-direction:column;gap:0.75rem;">
+            <div class="skeleton" style="height:4rem;"></div>
+            <div class="skeleton" style="height:4rem;"></div>
+            <div class="skeleton" style="height:4rem;"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script type="module">
+  import { requireAuth, initLayout } from './layout.js';
+  import { getHistory } from './api.js';
+
+  const user = requireAuth(true);
+  if (!user) throw new Error('not admin');
+  initLayout('admin-history.html');
+
+  let allLogs = [];
+
+  function getType(desc = '') {
+    const d = desc.toLowerCase();
+    if (d.includes('created') || d.includes('added')) return 'create';
+    if (d.includes('deleted')) return 'delete';
+    return 'info';
+  }
+
+  function renderLogs(logs) {
+    const body = document.getElementById('logBody');
+    if (logs.length === 0) {
+      body.innerHTML = '<div style="padding:4rem;text-align:center;color:var(--ink-500);">No events match your search</div>';
+      return;
+    }
+    const items = logs.map(log => {
+      const type  = getType(log.description);
+      const dot   = type === 'create' ? 'dot-create' : type === 'delete' ? 'dot-delete' : 'dot-info';
+      const badge = type === 'create' ? 'event-create' : type === 'delete' ? 'event-delete' : 'event-info';
+      const label = type === 'create' ? 'Created' : type === 'delete' ? 'Deleted' : 'Action';
+      const date  = log.date ? new Date(log.date).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) : '';
+      const time  = log.date ? new Date(log.date).toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' }) : '';
+      return `
+        <div class="timeline-item">
+          <div class="timeline-dot ${dot}"></div>
+          <div style="flex:1;">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="event-badge ${badge}">${label}</span>
+            </div>
+            <p style="color:var(--ink-200);font-size:0.875rem;line-height:1.6;">${log.description}</p>
+          </div>
+          <div style="text-align:right;flex-shrink:0;">
+            <div style="color:var(--ink-500);font-size:0.75rem;">${date}</div>
+            <div style="color:var(--ink-600);font-size:0.75rem;margin-top:0.125rem;">${time}</div>
+          </div>
+        </div>`;
+    }).join('');
+
+    body.innerHTML = `<div class="timeline-wrap"><div class="timeline-line"></div>${items}</div>`;
+  }
+
+  window.applyFilter = () => {
+    const q = document.getElementById('logSearch').value.toLowerCase();
+    const filtered = allLogs.filter(l => !q || l.description?.toLowerCase().includes(q));
+    renderLogs(filtered);
+    document.getElementById('eventCount').textContent = filtered.length + ' event' + (filtered.length !== 1 ? 's' : '');
+  };
+
+  window.loadLogs = async () => {
+    const icon = document.getElementById('refreshIcon');
+    icon.style.animation = 'spin 1s linear infinite';
+    try {
+      const { data } = await getHistory();
+      allLogs = Array.isArray(data) ? data : [];
+      const created = allLogs.filter(l => getType(l.description) === 'create').length;
+      const deleted = allLogs.filter(l => getType(l.description) === 'delete').length;
+      document.getElementById('statTotal').textContent   = allLogs.length;
+      document.getElementById('statCreated').textContent = created;
+      document.getElementById('statDeleted').textContent = deleted;
+      applyFilter();
+    } catch {
+      document.getElementById('logBody').innerHTML = '<div style="padding:3rem;text-align:center;color:var(--ruby-400);">Failed to load audit log</div>';
+    } finally {
+      icon.style.animation = '';
+    }
+  };
+
+  loadLogs();
+</script>
+</body>
+</html>

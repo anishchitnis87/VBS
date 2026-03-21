@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VBS – Transfer</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .quick-amt { padding:0.375rem 0.75rem;border-radius:0.5rem;border:1px solid var(--ink-600);color:var(--ink-300);font-size:0.875rem;font-family:'DM Sans',sans-serif;background:transparent;cursor:pointer;transition:all 0.15s; }
+    .quick-amt:hover { border-color:rgba(200,168,75,0.5);color:var(--gold-400); }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main-content">
+    <div class="main-inner">
+
+      <div class="mb-10 animate-fade-up">
+        <h1 class="page-title mb-2">Transfer funds</h1>
+        <span class="accent-line" style="display:block;margin-bottom:0.75rem;"></span>
+        <p style="color:var(--ink-400);font-size:0.875rem;">Send money to any VBS account instantly</p>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;">
+
+        <div class="animate-fade-up animate-delay-1">
+          <div class="card p-8">
+            <div id="formError" style="display:none;background:rgba(139,26,43,0.15);border:1px solid rgba(139,26,43,0.4);color:var(--ruby-300);padding:0.625rem 1rem;border-radius:0.75rem;font-size:0.875rem;margin-bottom:1rem;"></div>
+            <form id="transferForm" novalidate class="flex flex-col gap-5">
+              <div>
+                <label class="label" for="toUsername">Recipient username</label>
+                <input class="input-field" type="text" id="toUsername" placeholder="Enter their username" oninput="updatePreview()" required />
+              </div>
+              <div>
+                <label class="label" for="amount">Amount (₹)</label>
+                <div class="input-wrap">
+                  <span class="input-icon" style="font-size:0.875rem;color:var(--ink-400);">₹</span>
+                  <input class="input-field pl" type="number" id="amount" min="1" step="0.01" placeholder="0.00" oninput="updatePreview()" required />
+                </div>
+                <div style="margin-top:0.5rem;font-size:0.75rem;color:var(--ink-500);">
+                  Available: <span id="availableBalance" style="color:var(--gold-400);">—</span>
+                </div>
+              </div>
+              <div>
+                <label class="label" for="description">Note (optional)</label>
+                <input class="input-field" type="text" id="description" placeholder="e.g. Rent, bill split..." oninput="updatePreview()" />
+              </div>
+              <button type="submit" class="btn-gold w-full" id="submitBtn" style="margin-top:0.5rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                Send money
+              </button>
+            </form>
+          </div>
+
+          <div style="margin-top:1rem;">
+            <div style="color:var(--ink-500);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.75rem;">Quick amounts</div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+              <button class="quick-amt" onclick="setAmount(500)">₹500</button>
+              <button class="quick-amt" onclick="setAmount(1000)">₹1,000</button>
+              <button class="quick-amt" onclick="setAmount(2000)">₹2,000</button>
+              <button class="quick-amt" onclick="setAmount(5000)">₹5,000</button>
+              <button class="quick-amt" onclick="setAmount(10000)">₹10,000</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-4 animate-fade-up animate-delay-2">
+
+          <div id="successCard" style="display:none;" class="card p-6" style="border-color:rgba(26,107,74,0.4);background:rgba(26,107,74,0.05);">
+            <div class="flex items-center gap-3 mb-3">
+              <div style="width:2rem;height:2rem;border-radius:0.5rem;background:rgba(26,107,74,0.2);display:flex;align-items:center;justify-content:center;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--emerald-400)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+              </div>
+              <span style="color:var(--emerald-400);font-weight:500;">Transfer successful</span>
+            </div>
+            <div id="successMsg" style="color:var(--ink-300);font-size:0.875rem;"></div>
+          </div>
+
+          <div class="card p-6">
+            <div style="color:var(--ink-400);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:1.25rem;">Transfer preview</div>
+            <div class="flex items-center gap-4">
+              <div class="transfer-party">
+                <div style="font-size:0.75rem;color:var(--ink-500);margin-bottom:0.25rem;">From</div>
+                <div style="font-size:0.875rem;font-weight:500;color:var(--ink-100);" id="previewFrom">—</div>
+                <div style="font-size:0.75rem;color:var(--ink-500);" id="previewFromSub">—</div>
+              </div>
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold-400)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              <div class="transfer-party">
+                <div style="font-size:0.75rem;color:var(--ink-500);margin-bottom:0.25rem;">To</div>
+                <div style="font-size:0.875rem;font-weight:500;" id="previewTo" style="color:var(--ink-600);">Recipient</div>
+                <div style="font-size:0.75rem;color:var(--ink-600);" id="previewToSub">@—</div>
+              </div>
+            </div>
+            <div id="amountPreview" style="display:none;margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--ink-700);">
+              <div class="flex justify-between items-center">
+                <span style="color:var(--ink-400);font-size:0.875rem;">Amount</span>
+                <span id="previewAmount" style="font-family:'Playfair Display',serif;font-size:1.25rem;font-weight:600;color:var(--gold-400);"></span>
+              </div>
+              <div id="previewNoteRow" style="display:none;" class="flex justify-between items-center mt-2">
+                <span style="color:var(--ink-400);font-size:0.875rem;">Note</span>
+                <span id="previewNote" style="color:var(--ink-300);font-size:0.875rem;"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="security-notice">
+            <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--gold-400)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:0.125rem;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            <p style="color:var(--ink-400);font-size:0.75rem;line-height:1.7;">Transfers are instant and irreversible. Double-check the recipient username before sending.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+  import { requireAuth, initLayout } from './layout.js';
+  import { transfer, getDetails, session } from './api.js';
+
+  const user = requireAuth();
+  if (!user) throw new Error('not auth');
+  initLayout('transfer.html');
+
+  const fmt = (n) => '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+
+  document.getElementById('previewFrom').textContent    = user.name || user.username;
+  document.getElementById('previewFromSub').textContent = '@' + user.username;
+  document.getElementById('availableBalance').textContent = fmt(user.balance ?? 0);
+
+  window.setAmount = (v) => {
+    document.getElementById('amount').value = v;
+    updatePreview();
+  };
+
+  window.updatePreview = () => {
+    const to   = document.getElementById('toUsername').value.trim();
+    const amt  = parseFloat(document.getElementById('amount').value);
+    const note = document.getElementById('description').value.trim();
+
+    const toEl  = document.getElementById('previewTo');
+    const subEl = document.getElementById('previewToSub');
+    toEl.textContent  = to || 'Recipient';
+    toEl.style.color  = to ? 'var(--ink-100)' : 'var(--ink-600)';
+    subEl.textContent = to ? '@' + to : '@—';
+
+    const amtBlock = document.getElementById('amountPreview');
+    amtBlock.style.display = (amt > 0) ? '' : 'none';
+    if (amt > 0) document.getElementById('previewAmount').textContent = fmt(amt);
+
+    const noteRow = document.getElementById('previewNoteRow');
+    noteRow.style.display = note ? '' : 'none';
+    if (note) document.getElementById('previewNote').textContent = note;
+  };
+
+  const errEl = document.getElementById('formError');
+  const showErr = (m) => { errEl.textContent = m; errEl.style.display = ''; };
+  const hideErr = ()  => { errEl.style.display = 'none'; };
+
+  document.getElementById('transferForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideErr();
+    const toUsername   = document.getElementById('toUsername').value.trim();
+    const amount       = parseFloat(document.getElementById('amount').value);
+    const description  = document.getElementById('description').value.trim();
+    if (!toUsername) { showErr('Enter recipient username'); return; }
+    if (!amount || amount <= 0) { showErr('Enter a valid amount'); return; }
+    if (toUsername === user.username) { showErr("You can't transfer to yourself"); return; }
+
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>';
+
+    try {
+      const { data } = await transfer({ fromUserId: user.id, toUsername, amount, description: description || `Transfer to ${toUsername}` });
+      // Refresh balance
+      const { data: det } = await getDetails(user.id);
+      session.save({ ...user, balance: det.balance });
+      document.getElementById('availableBalance').textContent = fmt(det.balance);
+
+      // Show success
+      const succCard = document.getElementById('successCard');
+      succCard.style.display = '';
+      succCard.style.borderColor = 'rgba(26,107,74,0.4)';
+      succCard.style.background  = 'rgba(26,107,74,0.05)';
+      document.getElementById('successMsg').innerHTML =
+        `<span style="color:var(--gold-400);font-weight:500;">${fmt(amount)}</span> sent to <span style="color:var(--ink-100);font-weight:500;">@${toUsername}</span>`;
+
+      // Reset form
+      document.getElementById('transferForm').reset();
+      updatePreview();
+    } catch (err) {
+      showErr(err?.data || 'Transfer failed');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg> Send money';
+    }
+  });
+</script>
+</body>
+</html>

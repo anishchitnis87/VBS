@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VBS – Passbook</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main-content">
+    <div class="main-inner">
+
+      <div class="mb-10 animate-fade-up">
+        <h1 class="page-title mb-2">Passbook</h1>
+        <span class="accent-line" style="display:block;margin-bottom:0.75rem;"></span>
+        <p style="color:var(--ink-400);font-size:0.875rem;">Complete transaction history for your account</p>
+      </div>
+
+      <div class="grid-3 mb-8 animate-fade-up animate-delay-1">
+        <div class="stat-card">
+          <span style="color:var(--ink-400);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.75rem;display:block;">Total transactions</span>
+          <span id="statTotal" style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:600;color:var(--ink-50);">—</span>
+        </div>
+        <div class="stat-card">
+          <span style="color:var(--ink-400);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.75rem;display:block;">Money in</span>
+          <span id="statIn" style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:600;color:var(--emerald-400);">—</span>
+        </div>
+        <div class="stat-card">
+          <span style="color:var(--ink-400);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.75rem;display:block;">Money out</span>
+          <span id="statOut" style="font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:600;color:var(--ruby-400);">—</span>
+        </div>
+      </div>
+
+      <div class="card animate-fade-up animate-delay-2">
+        <div class="flex items-center gap-4 px-6 py-4" style="border-bottom:1px solid var(--ink-700);flex-wrap:wrap;">
+          <div class="input-wrap" style="flex:1;min-width:12rem;">
+            <svg class="input-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input class="input-field pl" type="search" id="searchInput" placeholder="Search transactions..." style="padding-top:0.5rem;padding-bottom:0.5rem;font-size:0.875rem;" oninput="applyFilters()" />
+          </div>
+          <div class="flex gap-2">
+            <button class="filter-pill active-all" id="filterAll"    onclick="setFilter('all')">All</button>
+            <button class="filter-pill"             id="filterCredit" onclick="setFilter('credit')">Credits</button>
+            <button class="filter-pill"             id="filterDebit"  onclick="setFilter('debit')">Debits</button>
+          </div>
+        </div>
+
+        <div id="tableWrap">
+          <div style="padding:1.5rem;display:flex;flex-direction:column;gap:0.75rem;">
+            <div class="skeleton" style="height:4rem;"></div>
+            <div class="skeleton" style="height:4rem;"></div>
+            <div class="skeleton" style="height:4rem;"></div>
+          </div>
+        </div>
+
+        <div style="padding:0.75rem 1.5rem;border-top:1px solid var(--ink-700);font-size:0.75rem;color:var(--ink-500);" id="countLine" style="display:none;"></div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script type="module">
+  import { requireAuth, initLayout } from './layout.js';
+  import { getPassbook } from './api.js';
+
+  const user = requireAuth();
+  if (!user) throw new Error('not auth');
+  initLayout('passbook.html');
+
+  const fmt = (n) => '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+
+  let allTxs = [];
+  let currentFilter = 'all';
+
+  window.setFilter = (f) => {
+    currentFilter = f;
+    document.getElementById('filterAll').className    = 'filter-pill' + (f === 'all'    ? ' active-all'    : '');
+    document.getElementById('filterCredit').className = 'filter-pill' + (f === 'credit' ? ' active-credit' : '');
+    document.getElementById('filterDebit').className  = 'filter-pill' + (f === 'debit'  ? ' active-debit'  : '');
+    applyFilters();
+  };
+
+  window.applyFilters = () => {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const filtered = allTxs.filter(tx => {
+      const matchFilter = currentFilter === 'all' || (currentFilter === 'credit' ? tx.amount >= 0 : tx.amount < 0);
+      const matchSearch = !q || tx.description.toLowerCase().includes(q);
+      return matchFilter && matchSearch;
+    });
+    renderTable(filtered);
+    document.getElementById('countLine').textContent = `Showing ${filtered.length} of ${allTxs.length} transactions`;
+  };
+
+  function renderTable(txs) {
+    const wrap = document.getElementById('tableWrap');
+    if (txs.length === 0) {
+      wrap.innerHTML = '<div style="padding:4rem;text-align:center;color:var(--ink-500);">No transactions found</div>';
+      return;
+    }
+    const rows = txs.map((tx, i) => {
+      const isCredit = tx.amount >= 0;
+      const color    = isCredit ? 'var(--emerald-400)' : 'var(--ruby-400)';
+      const bg       = isCredit ? 'rgba(26,107,74,0.2)' : 'rgba(139,26,43,0.2)';
+      const arrow    = isCredit
+        ? '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--emerald-400)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>'
+        : '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--ruby-400)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>';
+      const date = new Date(tx.date).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+      return `
+        <tr class="table-row">
+          <td class="table-cell" style="color:var(--ink-500);">${allTxs.length - allTxs.indexOf(tx)}</td>
+          <td class="table-cell">
+            <div class="flex items-center gap-3">
+              <div style="width:1.75rem;height:1.75rem;border-radius:0.5rem;background:${bg};display:flex;align-items:center;justify-content:center;flex-shrink:0;">${arrow}</div>
+              ${tx.description}
+            </div>
+          </td>
+          <td class="table-cell" style="color:var(--ink-400);">${date}</td>
+          <td class="table-cell" style="text-align:right;font-family:'DM Mono',monospace;font-weight:500;color:${color};">${isCredit ? '+' : ''}${fmt(tx.amount)}</td>
+          <td class="table-cell" style="text-align:right;font-family:'DM Mono',monospace;color:var(--ink-400);">${fmt(tx.currBalance)}</td>
+        </tr>`;
+    }).join('');
+
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr style="border-bottom:1px solid var(--ink-700);">
+            <th class="table-head">#</th>
+            <th class="table-head">Description</th>
+            <th class="table-head">Date</th>
+            <th class="table-head" style="text-align:right;">Amount</th>
+            <th class="table-head" style="text-align:right;">Balance</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+  }
+
+  async function loadPassbook() {
+    try {
+      const { data } = await getPassbook(user.id);
+      allTxs = data;
+      const credits = data.filter(t => t.amount >= 0).reduce((s, t) => s + t.amount, 0);
+      const debits  = Math.abs(data.filter(t => t.amount <  0).reduce((s, t) => s + t.amount, 0));
+      document.getElementById('statTotal').textContent = data.length;
+      document.getElementById('statIn').textContent    = fmt(credits);
+      document.getElementById('statOut').textContent   = fmt(debits);
+      applyFilters();
+      document.getElementById('countLine').style.display = '';
+    } catch (err) {
+      document.getElementById('tableWrap').innerHTML = '<div style="padding:3rem;text-align:center;color:var(--ruby-400);">Failed to load passbook</div>';
+    }
+  }
+  loadPassbook();
+</script>
+</body>
+</html>
